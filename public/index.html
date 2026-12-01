@@ -582,10 +582,17 @@ function openDetail(kind,i){
     meta.push(t.isFree?'FREE':'Paid');
     if(t.freeTestCount!=null) meta.push(t.freeTestCount+' free tests');
     if(t.paidTestCount!=null) meta.push(t.paidTestCount+' paid tests');
-    if((t.sections||[]).length) meta.push(t.sections.join(' · '));
+    if((t.sections||[]).length) meta.push(t.sections.map(function(s){return (s&&s.name)||s;}).join(' · '));
     body+='<div class="chips">'+meta.map(function(m){return '<span class="chip">'+esc(m)+'</span>';}).join('')+'</div>';
     if(t.seoTitle) body+='<p class="m-sub">'+esc(t.seoTitle)+'</p>';
     if(t.description) body+='<div class="m-desc">'+sanitize(t.description)+'</div>';
+    if((t.sections||[]).length){
+      body+='<h5>📋 Test Structure (section → chapters)</h5>'+t.sections.map(function(s){
+        var nm=(s&&s.name)||s||'?';
+        var subs=(s&&s.subsections)||[];
+        return '<div class="m-line"><b>'+esc(nm)+'</b>'+(subs.length?'<span> — '+subs.map(esc).join(' · ')+'</span>':'')+'</div>';
+      }).join('');
+    }
     if((t.features||[]).length){
       body+='<h5>⭐ Features</h5>'+t.features.map(function(f){
         return '<div class="m-line"><b>'+esc(f.title||'')+'</b>'+(f.subtitle?' — '+esc(f.subtitle):'')+'</div>';
@@ -618,10 +625,10 @@ function openDetail(kind,i){
   document.getElementById('mBody').innerHTML=body;
   var foot=document.getElementById('mFoot');
   if(link){
-    foot.innerHTML='<a class="btn primary" target="_blank" rel="noopener" href="'+esc(link)+'">🔗 Testbook par kholo ↗</a>'+
-      '<button class="btn ghost" onclick="closeModal()">Band karo</button>';
+    foot.innerHTML='<button class="btn primary" onclick="closeModal()">Band karo</button>'+
+      '<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(link)+'">Bahar Testbook ↗ (optional)</a>';
   } else {
-    foot.innerHTML='<button class="btn ghost" onclick="closeModal()">Band karo</button>';
+    foot.innerHTML='<button class="btn primary" onclick="closeModal()">Band karo</button>';
   }
   document.getElementById('modal').classList.add('open');
 }

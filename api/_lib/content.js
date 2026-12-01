@@ -96,7 +96,12 @@ async function fetchContent(req, res, goalIdParam) {
           subtitle: f.subtitle,
         })),
         faqs: asArray(det.faqs).slice(0, 10),
-        sections: asArray(det.sections).map((s) => (typeof s === 'object' && s ? s.name : s)).filter(Boolean),
+        sections: asArray(det.sections).map((s) => ({
+          name: typeof s === 'object' && s ? s.name : s,
+          subsections: asArray(s && s.subsections)
+            .map((x) => (typeof x === 'object' && x ? x.name : x))
+            .filter(Boolean),
+        })),
       };
     }),
     classes: cl.map((x) => {
