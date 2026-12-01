@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
   }
   if (!checkKey(req, res)) return;
   try {
-    const r = await tbGet('v1/tests/registered', req);
+    const r = await tbGet('v1/tests/registered', req, res);
     res.status(200).json(r);
   } catch (e) {
     sendError(res, e);

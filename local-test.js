@@ -28,13 +28,16 @@ if (!process.env.TESTBOOK_TOKEN) {
   }
 }
 
-const endpoints = ['health', 'profile', 'tests', 'schedule', 'doubts', 'targets', 'dashboard', 'goals', 'all'];
+const endpoints = ['health', 'profile', 'tests', 'schedule', 'doubts', 'targets', 'dashboard', 'goals', 'content', 'all'];
 
 function mockRes() {
   return {
     _status: 200,
+    _headers: {},
     status(c) { this._status = c; return this; },
     json(j) { this._body = j; return this; },
+    setHeader(k, v) { this._headers[k] = v; },
+    getHeader(k) { return this._headers[k]; },
   };
 }
 

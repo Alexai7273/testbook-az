@@ -393,6 +393,9 @@ async function loadAll(){
   skeletons(); setStamp('loading…');
   try{
     const r=await fetch(withKey('/api/all'),{headers:authHeaders()});
+    // refresh-token rotation: server ne naya refresh bheja ho toh save kar lo
+    const nr=r.headers.get('x-tb-new-refresh');
+    if(nr){ store.set(LS_TOKEN,nr); updateTokStatus(); }
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.success){
       let m=(j&&j.error)||('HTTP '+r.status);
@@ -457,6 +460,47 @@ function render(d){
   h+='<div class="card item"><h4><span class="ico p">💎</span> Subscription</h4>'+
      row('Course',ps.course&&ps.course.name)+row('Title',ps.title)+row('Type',ps.type)+
      ((ps.title||ps.course&&ps.course.name)?'':'<div class="empty">Koi active subscription nahi dikha</div>')+'</div>';
+
+  // ===== CONTENT (test-series, classes, groups, faculty, pass…) =====
+  const ct=d.content||{};
+  if(ct.goalId!==undefined){
+    const cts=ct.testSeries||[], ccl=ct.classes||[], cgr=ct.groups||[], cfa=ct.faculties||[];
+    const cnt=ct.notifications||{}, csub=ct.subscription||{}, cpass=ct.pass||{};
+
+    h+='<div class="card item"><h4><span class="ico">📚</span> Test Series · '+cts.length+'</h4>'+
+      (cts.length
+        ? cts.slice(0,5).map(t=>'<div class="row"><span class="k" style="flex:1;text-align:left">'+esc(t.name||'?')+'</span></div>').join('')
+        : '<div class="empty">Is goal par nahi mila</div>')+'</div>';
+
+    h+='<div class="card item"><h4><span class="ico p">🎥</span> Live Classes · '+ccl.length+'</h4>'+
+      (ccl.length
+        ? ccl.slice(0,5).map(t=>'<div class="row"><span class="k" style="flex:1;text-align:left">'+esc(t.title||'?')+'</span></div>').join('')
+        : '<div class="empty">Is goal par nahi mila</div>')+'</div>';
+
+    h+='<div class="card item"><h4><span class="ico g">📖</span> Study Groups · '+cgr.length+'</h4>'+
+      (cgr.length
+        ? '<div class="chips">'+cgr.slice(0,10).map(t=>'<span class="chip">'+esc(t.title||'?')+'</span>').join('')+'</div>'
+        : '<div class="empty">Nahi mila</div>')+'</div>';
+
+    h+='<div class="card item"><h4><span class="ico y">👨‍🏫</span> Faculties · '+cfa.length+'</h4>'+
+      (cfa.length
+        ? cfa.slice(0,4).map(t=>row(t.name,(t.achievement||'').slice(0,55))).join('')
+        : '<div class="empty">Nahi mila</div>')+'</div>';
+
+    h+='<div class="card item"><h4><span class="ico">🔔</span> Notifications</h4>'+
+      '<div class="big">'+(cnt.unread||0)+'</div><div class="sub">unread · total '+(cnt.total||0)+'</div></div>';
+
+    h+='<div class="card item"><h4><span class="ico p">🎫</span> Pass & Plans</h4>'+
+      row('Pass Pro expiry', cpass.passProExpiry? String(cpass.passProExpiry).slice(0,10):'')+
+      row('Pass One expiry', cpass.passOneExpiry? String(cpass.passOneExpiry).slice(0,10):'')+
+      row('Goals enrolled', cpass.goalEnrolled)+
+      row('Selected targets', (cpass.selectedTargets||[]).join(', '))+
+      (csub.count? row('Subscription plans', csub.count):'')+'</div>';
+
+    h+='<div class="card item full"><h4><span class="ico g">🧭</span> Content Goal</h4>'+
+      row('goalId', ct.goalId)+ row('source', ct.goalFrom)+
+      (Object.keys(ct.errors||{}).length? row('partial errors', Object.keys(ct.errors).join(', ')):'')+'</div>';
+  }
 
   h+='<div class="card item full"><h4><span class="ico g">ℹ️</span> Meta</h4>'+
      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 22px">'+

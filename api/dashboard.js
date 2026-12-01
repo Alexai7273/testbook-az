@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
   if (!checkKey(req, res)) return;
   try {
     const type = (req.query && req.query.type) || 'home';
-    const r = await tbGet('v1/dashboard-info?type=' + encodeURIComponent(type), req);
+    const r = await tbGet('v1/dashboard-info?type=' + encodeURIComponent(type), req, res);
     res.status(200).json(r);
   } catch (e) {
     sendError(res, e);

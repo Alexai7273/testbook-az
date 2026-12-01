@@ -92,7 +92,7 @@ TESTBOOK_TOKEN="apna-token" node local-test.js
 | Error / Problem | Fix |
 |---|---|
 | `FLASK_ENTRYPOINT_NOT_FOUND` | Python files ab `cli/` me hain + `vercel.json` me `"framework": null` hai. **Redeploy** karo (ya GitHub pe push karo — auto deploy). |
-| Refresh token paste kiya (`aud: refresh`, 15 din wala) | Koi baat nahi! Server khud usko access token me **auto-convert** kar deta hai ✅ (2-min cache) |
+| Refresh token paste kiya (`aud: refresh`) | Auto-convert ✅ + **rotation**: naya refresh token server `x-tb-new-refresh` header se bhejta hai — dashboard localStorage me khud save kar leta hai |
 | Static page 404 | Settings → General → Framework = **Other**, Output Directory = **public** → Redeploy |
 | `TESTBOOK_TOKEN` env error (local-test) | `TESTBOOK_TOKEN="..." node local-test.js` ya root par `token.txt` rakho |
 | Dashboard me "Token chahiye" | Upar box me apna JWT paste → Save & Load |
@@ -122,8 +122,13 @@ TESTBOOK_TOKEN="apna-token" node local-test.js
 
 ## 📌 Endpoints (API)
 
-`GET /api/health` · `/api/all` ⭐ · `/api/profile` · `/api/targets` · `/api/tests` ·
-`/api/schedule` · `/api/doubts` · `/api/goals` · `/api/dashboard?type=home`
+`GET /api/health` · `/api/all` ⭐ · `/api/content` ⭐ (naya!) · `/api/profile` ·
+`/api/targets` · `/api/tests` · `/api/schedule` · `/api/doubts` · `/api/goals` ·
+`/api/dashboard?type=home`
+
+**`/api/content`** — test series, live classes, study groups, faculty, subscription plans,
+notifications, pass expiry… goalId apne aap profile se (`currentGoal`). Optional:
+`?goalId=xxx` se specific goal.
 
 Header (multi-user): `x-tb-token: <user ka JWT>`
 Auth: `Authorization: Bearer` + `X-Tb-Client: web,1.4` → `https://api.testbook.com/api/`

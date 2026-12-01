@@ -13,44 +13,63 @@ function parseJwtPayload(tok) {
 }
 
 // Refresh token (aud=refresh) → Access token (aud=TB)
-// 2-minute module cache taaki parallel calls me bar-bar exchange na ho
-const _fxCache = new Map();
+// ⚠️ Refresh tokens SINGLE-USE hain (rotation): har exchange me purana mar jata hai
+//    aur naya refresh token milta hai — isliye naya token client ko wapas bhejte hain
+//    (header: x-tb-new-refresh) taaki browser localStorage update kar sake.
+const _fxCache = new Map();      // originalTok -> {at, newR, t}   (2-min cache)
+const _fxInflight = new Map();   // parallel calls ke liye (ek hi exchange)
+
 async function toAccessToken(tok) {
   const p = parseJwtPayload(tok);
-  if (!p || p.aud !== 'refresh') return tok; // already an access token
+  if (!p || p.aud !== 'refresh') return { at: tok }; // already an access token
   const hit = _fxCache.get(tok);
-  if (hit && Date.now() - hit.t < 120000) return hit.at;
+  if (hit && Date.now() - hit.t < 120000) return { at: hit.at, newR: hit.newR };
+  if (_fxInflight.has(tok)) return _fxInflight.get(tok);
 
-  const r = await fetch(API_BASE + 'v1/student/refresh/token', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Tb-Client': 'web,1.4',
-      Accept: 'application/json',
-      Origin: 'https://testbook.com',
-      Referer: 'https://testbook.com/',
-      'User-Agent': 'Mozilla/5.0',
-    },
-    body: JSON.stringify({ refreshToken: tok }),
-  });
-  const j = await r.json().catch(() => ({}));
-  const at = j && j.data && j.data.accessToken;
-  if (!r.ok || !at) {
-    const err = new Error('Refresh exchange fail (HTTP ' + r.status + ') — token check karein.');
-    err.status = 401;
-    err.body = j;
-    throw err;
+  const job = (async () => {
+    const r = await fetch(API_BASE + 'v1/student/refresh/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Tb-Client': 'web,1.4',
+        Accept: 'application/json',
+        Origin: 'https://testbook.com',
+        Referer: 'https://testbook.com/',
+        'User-Agent': 'Mozilla/5.0',
+      },
+      body: JSON.stringify({ refreshToken: tok }),
+    });
+    const j = await r.json().catch(() => ({}));
+    const at = j && j.data && j.data.accessToken;
+    const newR = j && j.data && j.data.refreshToken;
+    if (!r.ok || !at) {
+      const err = new Error(
+        r.status === 400
+          ? 'Refresh token use ho chuka/expire — naya token paste karein.'
+          : 'Refresh exchange fail (HTTP ' + r.status + ') — token check karein.'
+      );
+      err.status = 401;
+      err.body = j;
+      throw err;
+    }
+    _fxCache.set(tok, { at, newR, t: Date.now() });
+    if (_fxCache.size > 40) _fxCache.delete(_fxCache.keys().next().value);
+    return { at, newR };
+  })();
+
+  _fxInflight.set(tok, job);
+  try {
+    return await job;
+  } finally {
+    _fxInflight.delete(tok);
   }
-  _fxCache.set(tok, { at, t: Date.now() });
-  if (_fxCache.size > 40) _fxCache.delete(_fxCache.keys().next().value);
-  return at;
 }
 
 // Token priority:
 //   1) User ka apna token → x-tb-token header (multi-user mode)
 //   2) Server env → TESTBOOK_TOKEN (owner/self mode)
-// Dono me refresh token aaye toh khud access me convert kar deta hai.
-async function getToken(req) {
+// Dono me refresh token aaye toh khud access me convert + rotation propagate karta hai.
+async function getToken(req, res) {
   const h = (req && req.headers) || {};
   let tok = h['x-tb-token'] || h['X-Tb-Token'];
   if (!(tok && String(tok).includes('.'))) {
@@ -63,7 +82,14 @@ async function getToken(req) {
     err.status = 401;
     throw err;
   }
-  return await toAccessToken(String(tok).trim());
+  const out = await toAccessToken(String(tok).trim());
+  // rotation hui toh naya refresh token client ko bhejo (dashboard localStorage update karega)
+  if (out.newR && res && typeof res.setHeader === 'function') {
+    try {
+      res.setHeader('x-tb-new-refresh', out.newR);
+    } catch (e) { /* headers already sent — ignore */ }
+  }
+  return out.at;
 }
 
 // Agar API_KEY set hai to ?key= ya x-api-key header chahiye
@@ -81,8 +107,8 @@ function checkKey(req, res) {
   return false;
 }
 
-async function tbGet(path, req) {
-  const token = await getToken(req);
+async function tbGet(path, req, res) {
+  const token = await getToken(req, res);
   const r = await fetch(API_BASE + path, {
     headers: {
       Authorization: 'Bearer ' + token,
@@ -117,4 +143,4 @@ function sendError(res, err) {
   });
 }
 
-module.exports = { tbGet, getToken, toAccessToken, checkKey, sendError, API_BASE };
+module.exports = { tbGet, getToken, toAccessToken, parseJwtPayload, checkKey, sendError, API_BASE };

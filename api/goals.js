@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
   }
   if (!checkKey(req, res)) return;
   try {
-    const r = await tbGet('v1/goals', req);
+    const r = await tbGet('v1/goals', req, res);
     const goals = (r.data && r.data.goals) || [];
     res.status(200).json({
       success: true,
