@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
 
   let mode = 'none';
   try {
-    getToken(req); // throw nahi hona chahiye — bas decide karne ke liye
+    await getToken(req); // throw nahi hona chahiye — bas decide karne ke liye
     mode = (req.headers && req.headers['x-tb-token']) ? 'user-token' : 'env-token';
   } catch (e) {
     mode = 'none';

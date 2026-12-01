@@ -92,6 +92,7 @@ TESTBOOK_TOKEN="apna-token" node local-test.js
 | Error / Problem | Fix |
 |---|---|
 | `FLASK_ENTRYPOINT_NOT_FOUND` | Python files ab `cli/` me hain + `vercel.json` me `"framework": null` hai. **Redeploy** karo (ya GitHub pe push karo — auto deploy). |
+| Refresh token paste kiya (`aud: refresh`, 15 din wala) | Koi baat nahi! Server khud usko access token me **auto-convert** kar deta hai ✅ (2-min cache) |
 | Static page 404 | Settings → General → Framework = **Other**, Output Directory = **public** → Redeploy |
 | `TESTBOOK_TOKEN` env error (local-test) | `TESTBOOK_TOKEN="..." node local-test.js` ya root par `token.txt` rakho |
 | Dashboard me "Token chahiye" | Upar box me apna JWT paste → Save & Load |
