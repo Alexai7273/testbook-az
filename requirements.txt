@@ -1,0 +1,33 @@
+# ============================================================
+#  Testbook A-to-Z CLI — MUST REQUIREMENTS (sab kuch)
+# ============================================================
+#
+#  ✅ HARD requirement (install karna hi padega):
+#     Python 3.8 or newer
+#         → check:  python3 --version
+#         → download (agar nahi hai): https://www.python.org/downloads/
+#
+#  ✅ Baaki SAB KUCH built-in hai — pip install KUCH nahi:
+#     urllib.request  → API calls
+#     json            → JSON parse/save
+#     argparse        → commands & flags
+#     csv             → CSV export
+#     base64          → JWT decode
+#     concurrent.futures → parallel fetch (all command)
+#     getpass         → secure token input (login)
+#     zoneinfo        → IST time (Python 3.9+; warna UTC)
+#
+#  ❌ Koi third-party package NAHI chahiye:
+#     (requests, flask, pyjwt, pandas … — bilkul zarurat nahi)
+#
+#  🌐 Internet connection chahiye (Testbook API ke liye).
+#  🔑 Aapka Testbook JWT token chahiye:
+#         python3 testbook.py login
+#
+#  ▶ Chalane ka tarika:
+#         python3 testbook.py            # menu
+#         python3 testbook.py all        # sab kuch
+#
+#  (Ye file pip ke liye compatible hai — "pip install -r requirements.txt"
+#   chalao toh kuch nahi install hoga, kyunki kuch chahiye hi nahi. 😄)
+# ============================================================

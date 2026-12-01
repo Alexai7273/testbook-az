@@ -1,0 +1,27 @@
+# ===== SECRETS — ye files KABHI commit mat karo =====
+token.txt
+*.token
+.testbook_token
+.env
+.env.*
+!.env.example
+
+# ===== Data / exports =====
+testbook-data.json
+data.json
+all.json
+*.csv
+
+# ===== Node / Vercel =====
+node_modules/
+.vercel/
+
+# ===== Python =====
+__pycache__/
+*.pyc
+.venv/
+
+# ===== OS / editor =====
+.DS_Store
+Thumbs.db
+*.swp

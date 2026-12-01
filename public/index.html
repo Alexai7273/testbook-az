@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Testbook A→Z Dashboard</title>
+<style>
+  :root {
+    --bg:#0b1020; --panel:#121a2f; --panel2:#161f38; --line:#24304f;
+    --txt:#e8eefc; --muted:#8ea0c2; --acc:#4cc2ff; --acc2:#a78bfa;
+    --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --r:16px;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body {
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(167,139,250,.18), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(76,194,255,.16), transparent 55%),
+      var(--bg);
+    color:var(--txt); min-height:100vh; line-height:1.5;
+  }
+  .wrap { max-width:1080px; margin:0 auto; padding:22px 18px 40px; }
+
+  /* ---------- nav ---------- */
+  nav { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.15rem; letter-spacing:.2px; }
+  .logo {
+    width:38px; height:38px; border-radius:12px; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--acc),var(--acc2)); color:#0b1020; font-size:1.1rem;
+    box-shadow:0 6px 18px rgba(76,194,255,.35);
+  }
+  .brand small { display:block; font-weight:500; font-size:.72rem; color:var(--muted); }
+  .pill {
+    display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:999px;
+    background:var(--panel); border:1px solid var(--line); font-size:.8rem; color:var(--muted);
+  }
+  .pill .dot { width:8px; height:8px; border-radius:50%; background:var(--muted); }
+  .pill.ok .dot { background:var(--ok); box-shadow:0 0 8px var(--ok); }
+  .pill.ok { color:#b7f7d8; border-color:#1d4d38; }
+  .pill.bad .dot { background:var(--bad); }
+  .pill.bad { color:#fecaca; border-color:#5b2222; }
+
+  /* ---------- hero + token card ---------- */
+  .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:18px; margin-bottom:22px; }
+  @media (max-width:860px){ .hero { grid-template-columns:1fr; } }
+  .card {
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent 40%), var(--panel);
+    border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow);
+  }
+  .hero-left { padding:26px 24px; }
+  .hero-left h1 {
+    font-size:clamp(1.4rem,3vw,1.9rem); line-height:1.25; margin-bottom:10px;
+    background:linear-gradient(90deg,#7dd3fc,#a78bfa 60%,#f0abfc);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .hero-left p { color:var(--muted); font-size:.95rem; margin-bottom:18px; }
+  .steps { display:grid; gap:10px; }
+  .step { display:flex; gap:12px; align-items:flex-start; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:11px 13px; }
+  .step .n {
+    flex:0 0 26px; height:26px; border-radius:8px; display:grid; place-items:center;
+    background:rgba(76,194,255,.15); color:var(--acc); font-weight:800; font-size:.85rem;
+  }
+  .step b { font-size:.88rem; }
+  .step span { display:block; font-size:.78rem; color:var(--muted); margin-top:2px; }
+  .step code { background:#0b1020; border:1px solid var(--line); padding:1px 6px; border-radius:6px; font-size:.75rem; color:#9fd7ff; }
+
+  .token-card { padding:22px 22px 18px; position:relative; overflow:hidden; }
+  .token-card::before {
+    content:""; position:absolute; inset:-40% -20% auto auto; width:220px; height:220px;
+    background:radial-gradient(circle, rgba(167,139,250,.35), transparent 65%); pointer-events:none;
+  }
+  .token-card h2 { font-size:1rem; margin-bottom:4px; display:flex; align-items:center; gap:8px; }
+  .token-card .hint { font-size:.78rem; color:var(--muted); margin-bottom:12px; }
+  textarea {
+    width:100%; min-height:96px; resize:vertical; background:#0b1020; color:#cfe6ff;
+    border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.78rem; line-height:1.45;
+    outline:none; transition:border .15s, box-shadow .15s;
+  }
+  textarea:focus { border-color:var(--acc); box-shadow:0 0 0 3px rgba(76,194,255,.18); }
+  textarea::placeholder { color:#4d5f85; }
+  .btnrow { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .btn {
+    border:none; border-radius:11px; padding:10px 16px; font-weight:700; font-size:.9rem;
+    cursor:pointer; transition:transform .12s, filter .15s, opacity .15s;
+  }
+  .btn:hover { transform:translateY(-1px); filter:brightness(1.06); }
+  .btn:active { transform:translateY(0); }
+  .btn:disabled { opacity:.55; cursor:wait; transform:none; }
+  .btn.primary { background:linear-gradient(90deg,var(--acc),var(--acc2)); color:#0b1020; box-shadow:0 8px 20px rgba(76,194,255,.25); }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--muted); }
+  .btn.danger { background:transparent; border:1px solid #5b2222; color:#fca5a5; }
+  .btn.sm { padding:8px 12px; font-size:.8rem; }
+
+  .tokstatus {
+    margin-top:14px; border-radius:12px; padding:11px 13px; font-size:.84rem; display:none;
+    border:1px solid var(--line); background:var(--panel2);
+  }
+  .tokstatus.show { display:block; }
+  .tokstatus.ok { border-color:#1d4d38; background:rgba(52,211,153,.08); color:#b7f7d8; }
+  .tokstatus.bad { border-color:#5b2222; background:rgba(248,113,113,.08); color:#fecaca; }
+  .tokstatus .meta { color:var(--muted); font-size:.78rem; margin-top:3px; }
+  .tokstatus.ok .meta, .tokstatus.bad .meta { color:inherit; opacity:.75; }
+
+  details.adv { margin-top:12px; border-top:1px dashed var(--line); padding-top:10px; }
+  details.adv summary { cursor:pointer; font-size:.8rem; color:var(--muted); user-select:none; }
+  details.adv .inline { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  details.adv input {
+    flex:1; min-width:180px; background:#0b1020; border:1px solid var(--line); color:var(--txt);
+    border-radius:10px; padding:9px 12px; font-size:.85rem; outline:none;
+  }
+
+  /* ---------- alerts / toasts ---------- */
+  .alert { display:none; border-radius:12px; padding:12px 15px; font-size:.88rem; margin-bottom:16px; white-space:pre-wrap; }
+  .alert.show { display:block; animation:pop .18s ease; }
+  .alert.err { background:rgba(248,113,113,.1); border:1px solid #7f1d1d; color:#fecaca; }
+  .alert.ok { background:rgba(52,211,153,.1); border:1px solid #14532d; color:#bbf7d0; }
+  @keyframes pop { from { opacity:0; transform:translateY(-4px);} to { opacity:1; transform:none;} }
+
+  #toasts { position:fixed; top:18px; right:18px; z-index:50; display:flex; flex-direction:column; gap:8px; }
+  .toast {
+    background:var(--panel2); border:1px solid var(--line); color:var(--txt);
+    padding:11px 15px; border-radius:12px; font-size:.85rem; box-shadow:var(--shadow);
+    animation:slideIn .2s ease; max-width:340px;
+  }
+  .toast.ok { border-color:#1d4d38; } .toast.err { border-color:#7f1d1d; }
+  @keyframes slideIn { from { opacity:0; transform:translateX(16px);} to { opacity:1; transform:none;} }
+
+  /* ---------- section head ---------- */
+  .sec { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0 14px; }
+  .sec h3 { font-size:1rem; color:#c9d7f5; letter-spacing:.3px; }
+  .sec .muted { font-size:.8rem; color:var(--muted); }
+
+  /* ---------- grid cards ---------- */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+  .item { padding:18px; transition:transform .15s, border-color .15s; }
+  .item:hover { transform:translateY(-3px); border-color:#31406b; }
+  .item h4 { font-size:.92rem; margin-bottom:12px; display:flex; align-items:center; gap:10px; color:#dbe7ff; }
+  .ico {
+    width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-size:1rem;
+    background:rgba(76,194,255,.12); border:1px solid rgba(76,194,255,.25);
+  }
+  .ico.p { background:rgba(167,139,250,.12); border-color:rgba(167,139,250,.3); }
+  .ico.g { background:rgba(52,211,153,.1); border-color:rgba(52,211,153,.28); }
+  .ico.y { background:rgba(251,191,36,.1); border-color:rgba(251,191,36,.28); }
+  .row { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--line); font-size:.87rem; }
+  .row:last-child { border-bottom:none; }
+  .row .k { color:var(--muted); flex-shrink:0; }
+  .row .v { text-align:right; word-break:break-word; font-weight:600; color:#eaf2ff; }
+  .big { font-size:1.9rem; font-weight:800; color:var(--ok); line-height:1.1; }
+  .big + .sub { font-size:.8rem; color:var(--muted); margin-top:4px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip {
+    background:#0b1020; border:1px solid var(--line); border-radius:999px;
+    padding:5px 11px; font-size:.78rem; color:#c6d4f2;
+  }
+  .empty { color:var(--muted); font-size:.85rem; padding:6px 0; }
+  .full { grid-column:1/-1; }
+
+  /* ---------- skeleton ---------- */
+  .sk { position:relative; overflow:hidden; background:var(--panel2); border-radius:10px; height:14px; margin-bottom:10px; }
+  .sk::after {
+    content:""; position:absolute; inset:0; transform:translateX(-100%);
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent);
+    animation:shimmer 1.2s infinite;
+  }
+  .sk.h { height:22px; width:60%; }
+  .sk.w70 { width:70%; } .sk.w45 { width:45%; } .sk.w90 { width:90%; }
+  @keyframes shimmer { 100% { transform:translateX(100%);} }
+
+  footer { margin-top:34px; text-align:center; color:var(--muted); font-size:.78rem; max-width:760px; margin-left:auto; margin-right:auto; }
+  footer b { color:#b9c9ef; }
+
+  .empty-state { text-align:center; padding:38px 18px; }
+  .empty-state .em { font-size:2rem; margin-bottom:8px; }
+  .empty-state p { color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <nav>
+    <div class="brand">
+      <div class="logo">📘</div>
+      <div>Testbook A→Z<small>apna account · apna dashboard</small></div>
+    </div>
+    <div class="pill" id="navPill"><span class="dot"></span><span id="navPillText">koi token nahi</span></div>
+  </nav>
+
+  <!-- ================= HERO + TOKEN ================= -->
+  <section class="hero">
+    <div class="card hero-left">
+      <h1>Apna Testbook data,<br/>30 second me yahan.</h1>
+      <p>Har user <b>apna</b> token paste karta hai — aur sirf <b>apna</b> data dekhta hai. Token kahin store nahi hota.</p>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><div><b>Testbook me login karein</b><span>browser me testbook.com kholkar apne account me</span></div></div>
+        <div class="step"><div class="n">2</div><div><b>Token copy karein</b><span>DevTools (F12) → Application → localStorage → <code>user_tb_token</code> (ya koi <code>eyJ…</code> value)</span></div></div>
+        <div class="step"><div class="n">3</div><div><b>Yahan paste karke Save dabayein</b><span>Dashboard apne aap load ho jayega ✅</span></div></div>
+      </div>
+    </div>
+
+    <div class="card token-card">
+      <h2>🔑 Apna JWT token</h2>
+      <div class="hint">Poora token — <code>eyJ…</code> se shuru hone wala. Sirf aapke browser me rehta hai.</div>
+      <textarea id="tokenInput" placeholder="yahan apna JWT token paste karein — eyJ... se shuru hota hai" spellcheck="false" autocomplete="off"></textarea>
+      <div class="btnrow">
+        <button class="btn primary" id="saveBtn" onclick="saveToken()">💾 Save &amp; Load</button>
+        <button class="btn ghost" onclick="togglePeek()" id="peekBtn">👁 Dekhein</button>
+        <button class="btn danger" onclick="clearToken()">✕ Hatayein</button>
+      </div>
+      <div class="tokstatus" id="tokStatus"></div>
+
+      <details class="adv">
+        <summary>⚙️ Advanced: API key (agar server par set hai)</summary>
+        <div class="inline">
+          <input id="keyInput" type="password" placeholder="API key…" oninput="saveKey(this.value)" />
+          <button class="btn sm ghost" onclick="document.getElementById('keyInput').value='';saveKey('');">Clear</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ================= ALERTS ================= -->
+  <div class="alert err" id="errBox"></div>
+  <div class="alert ok" id="okBox"></div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <div class="sec">
+    <h3>📊 Dashboard</h3>
+    <span class="muted" id="stamp">data load nahi hua</span>
+  </div>
+
+  <div class="grid" id="grid">
+    <div class="card item full empty-state">
+      <div class="em">🗂️</div>
+      <p>Upar apna token paste karein → <b>Save &amp; Load</b> dabayein.<br/>Phir yahan poora account dikhega — profile, targets, tests, sab.</p>
+    </div>
+  </div>
+
+  <footer>
+    🔒 <b>Multi-user:</b> aapka token sirf aapke browser → aapka serverless function → Testbook jaata hai.
+    Na server me store, na database me, na kisi doosre user ko. Token expire ho jaye to naya paste kar dein.
+  </footer>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* ================= safe storage (sandbox/preview ke liye) ================= */
+const mem = {};
+const store = {
+  get(k){ try { const v = localStorage.getItem(k); return v; } catch(e){ return k in mem ? mem[k] : null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){ mem[k]=v; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){ delete mem[k]; } },
+};
+const LS_TOKEN='tb_jwt', LS_KEY='tb_api_key';
+
+/* ================= helpers ================= */
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function row(k,v){
+  return '<div class="row"><span class="k">'+esc(k)+'</span><span class="v">'+(v==null||v===''?'—':esc(v))+'</span></div>';
+}
+function alertBox(id,msg,cls){
+  const el=document.getElementById(id);
+  if(!msg){ el.className='alert'; el.textContent=''; return; }
+  el.textContent=msg;
+  el.className='alert show '+(cls==='ok'?'ok':'err');
+}
+function toast(msg,type){
+  const box=document.getElementById('toasts');
+  const t=document.createElement('div');
+  t.className='toast '+(type||'');
+  t.textContent=msg;
+  box.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),320); }, 3800);
+}
+function b64urlToStr(s){
+  s=s.replace(/-/g,'+').replace(/_/g,'/');
+  const bin=atob(s);
+  const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+function decodeJwt(t){
+  try{
+    const parts=String(t).split('.');
+    if(parts.length!==3) return null;
+    return JSON.parse(b64urlToStr(parts[1]));
+  }catch(e){ return null; }
+}
+function saveKey(v){ store.set(LS_KEY,v||''); }
+function withKey(url){
+  const k=store.get(LS_KEY);
+  return k? url+(url.includes('?')?'&':'?')+'key='+encodeURIComponent(k) : url;
+}
+function authHeaders(){
+  const h={}; const t=store.get(LS_TOKEN);
+  if(t) h['x-tb-token']=t;
+  return h;
+}
+function setPill(text,cls){
+  document.getElementById('navPillText').textContent=text;
+  document.getElementById('navPill').className='pill '+(cls||'');
+}
+
+/* ================= token status ================= */
+function updateTokStatus(){
+  const t=store.get(LS_TOKEN)||'';
+  const box=document.getElementById('tokStatus');
+  const ta=document.getElementById('tokenInput');
+  if(document.activeElement!==ta) ta.value=t;
+
+  if(!t){
+    box.className='tokstatus'; box.innerHTML='';
+    setPill('koi token nahi','');
+    return false;
+  }
+  const p=decodeJwt(t);
+  if(!p){
+    box.className='tokstatus show bad';
+    box.innerHTML='<b>⚠️ Token ka format sahi nahi</b><div class="meta">JWT expected: 3 dot-separated parts, <code>eyJ…</code> se shuru.</div>';
+    setPill('galat token','bad');
+    return false;
+  }
+  const exp=p.exp?new Date(p.exp):null;
+  const now=new Date();
+  const valid=exp?now<exp:true;
+  const hrs=valid?Math.round((exp-now)/36e5):0;
+  const left=valid?(hrs>=24? Math.floor(hrs/24)+' din '+(hrs%24)+' ghante' : hrs+' ghante'):'—';
+
+  box.className='tokstatus show '+(valid?'ok':'bad');
+  box.innerHTML=
+    '<b>'+(valid?'✅':'❌')+' '+esc(p.name||p.sub||'User')+'</b>'+
+    '<div class="meta">'+esc(p.email||'')+(p.roles?' · '+esc(p.roles):'')+'</div>'+
+    '<div class="meta">Expiry: '+esc(exp?exp.toLocaleString('en-IN'):'?')+(valid?' · <b>'+left+' baaki</b>':' · <b>naya paste karein</b>')+'</div>';
+
+  setPill((p.name||'user')+' · '+(valid?'valid':'expired'), valid?'ok':'bad');
+  return valid;
+}
+
+function saveToken(){
+  const v=document.getElementById('tokenInput').value.trim();
+  if(!v){ alertBox('errBox','⚠️ Pehle token paste karein.','err'); toast('Token khaali hai','err'); return; }
+  if(decodeJwt(v)===null){
+    alertBox('errBox','❌ Ye JWT nahi lag raha. Poora token paste karein — teen parts hone chahiye (do dot ke saath).','err');
+    toast('Galat token format','err'); return;
+  }
+  store.set(LS_TOKEN,v);
+  alertBox('errBox',''); 
+  toast('Token save ho gaya ✓','ok');
+  updateTokStatus();
+  loadAll();
+}
+
+function clearToken(){
+  store.del(LS_TOKEN);
+  updateTokStatus();
+  alertBox('errBox',''); alertBox('okBox','');
+  setStamp('data load nahi hua');
+  document.getElementById('grid').innerHTML=
+    '<div class="card item full empty-state"><div class="em">🗂️</div>'+
+    '<p>Token hataya gaya. Naya token paste karke <b>Save &amp; Load</b> dabayein.</p></div>';
+  toast('Token hataya gaya','err');
+}
+
+function togglePeek(){
+  const ta=document.getElementById('tokenInput');
+  const show=ta.type==='password';
+  ta.type=show?'text':'password';
+  document.getElementById('peekBtn').textContent=show?'🙈 Chhupayein':'👁 Dekhein';
+}
+
+function setStamp(s){ document.getElementById('stamp').textContent=s; }
+
+/* ================= loading ================= */
+function skeletons(){
+  let h='';
+  for(let i=0;i<6;i++){
+    h+='<div class="card item"><div class="sk h"></div><div class="sk w90"></div><div class="sk w70"></div><div class="sk w45"></div></div>';
+  }
+  document.getElementById('grid').innerHTML=h;
+}
+
+async function loadAll(){
+  const hasTok=Boolean(store.get(LS_TOKEN));
+  const btn=document.getElementById('saveBtn');
+  btn.disabled=true; btn.textContent='⏳ Load ho raha hai…';
+  alertBox('errBox',''); alertBox('okBox','');
+  skeletons(); setStamp('loading…');
+  try{
+    const r=await fetch(withKey('/api/all'),{headers:authHeaders()});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.success){
+      let m=(j&&j.error)||('HTTP '+r.status);
+      if(r.status===401&&!hasTok) m='Token chahiye — upar box me apna JWT paste karein.';
+      if(r.status===401&&hasTok) m='Token invalid ya expire ho gaya — naya token paste karein.';
+      throw new Error(m);
+    }
+    render(j.data);
+    alertBox('okBox','✓ Sab data aa gaya — '+new Date().toLocaleString('en-IN'),'ok');
+    setStamp('updated '+new Date().toLocaleTimeString('en-IN'));
+    toast('Dashboard load ho gaya 🎉','ok');
+    updateTokStatus();
+  }catch(e){
+    alertBox('errBox','❌ '+e.message+'\n\nTips: deploy zaroori hai ("vercel --prod") · token expire ho sakta hai · internet check karein.','err');
+    setStamp('load fail');
+    document.getElementById('grid').innerHTML=
+      '<div class="card item full empty-state"><div class="em">📡</div>'+
+      '<p>Data nahi mila. Upar diya gaya message dekhein, phir se <b>Save &amp; Load</b> dabayein.</p></div>';
+  }finally{
+    btn.disabled=false; btn.textContent='💾 Save &amp; Load';
+  }
+}
+
+/* ================= render ================= */
+function render(d){
+  const p=d.profile||{};
+  const targets=((d.targets||{}).data||{}).targets||[];
+  const tests=((d.registeredTests||{}).data||{})||{};
+  const sched=((d.classSchedule||{}).data||{})||{};
+  const doubts=((d.doubts||{}).data||{})||{};
+  const loc=p.location||{};
+  const rt=tests.registeredTests||[], rq=tests.registeredQuizzes||[];
+  const dz=doubts.doubts||[], cl=sched.classes||[];
+  const ps=((d.purchaseState||{}).data||{}).subscription||{};
+
+  let h='';
+
+  h+='<div class="card item"><h4><span class="ico p">👤</span> Profile</h4>'+
+     row('Naam',p.name)+row('Email',p.email)+row('Username',p.username)+
+     row('Mobile',p.mobile)+row('DOB',p.dob?p.dob.slice(0,10):'')+
+     row('Course',p.currentCourse&&p.currentCourse.name)+
+     row('Location',[loc.districtName,loc.stateName].filter(Boolean).join(', '))+
+     row('Pincode',loc.pincode)+'</div>';
+
+  h+='<div class="card item"><h4><span class="ico">🎯</span> Targets · '+targets.length+'</h4>'+
+     (targets.length
+       ? '<div class="chips">'+targets.slice(0,14).map(t=>'<span class="chip">'+esc(t.title||'?')+'</span>').join('')+
+         (targets.length>14?'<span class="chip">+'+(targets.length-14)+' aur</span>':'')+'</div>'
+       : '<div class="empty">Koi target nahi</div>')+'</div>';
+
+  h+='<div class="card item"><h4><span class="ico g">📝</span> Registered Tests</h4>'+
+     '<div class="big">'+rt.length+'</div><div class="sub">quizzes: '+rq.length+'</div></div>';
+
+  h+='<div class="card item"><h4><span class="ico y">❓</span> Doubts</h4>'+
+     '<div class="big">'+dz.length+'</div><div class="sub">total doubts</div></div>';
+
+  h+='<div class="card item"><h4><span class="ico">📅</span> Class Schedule</h4>'+
+     (cl.length
+       ? cl.slice(0,6).map(c=>row(c.title||c.name||'Class',c.date||c.time||'')).join('')
+       : '<div class="empty">Abhi koi scheduled class nahi</div>')+'</div>';
+
+  h+='<div class="card item"><h4><span class="ico p">💎</span> Subscription</h4>'+
+     row('Course',ps.course&&ps.course.name)+row('Title',ps.title)+row('Type',ps.type)+
+     ((ps.title||ps.course&&ps.course.name)?'':'<div class="empty">Koi active subscription nahi dikha</div>')+'</div>';
+
+  h+='<div class="card item full"><h4><span class="ico g">ℹ️</span> Meta</h4>'+
+     '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 22px">'+
+     row('User ID',p._id)+row('Status',p.status)+
+     row('Email verified',p.emailStatus===1?'✓ haan':'✗')+
+     row('Mobile verified',p.mobileStatus===1?'✓ haan':'✗')+
+     row('Active targets',(p.activeTargetIds||[]).length)+
+     row('Fetched at',d.fetchedAt)+'</div></div>';
+
+  document.getElementById('grid').innerHTML=h;
+}
+
+/* ================= init ================= */
+(function init(){
+  const k=store.get(LS_KEY);
+  if(k) document.getElementById('keyInput').value=k;
+  const ok=updateTokStatus();
+  if(ok) loadAll();
+  document.getElementById('tokenInput').addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); saveToken(); }
+  });
+  // countdown har minute refresh
+  setInterval(updateTokStatus,60000);
+})();
+</script>
+</body>
+</html>
