@@ -1,5 +1,6 @@
 // Content module — test series, classes, groups, faculty, subscription, notifications
 // Goal id khud user ke profile se nikalta hai (v2.2/students/me → currentGoal)
+// Readable data: full description HTML, FAQs, features, highlights, syllabus
 
 const { tbGet } = require('./tb');
 
@@ -9,6 +10,14 @@ function stripHtml(s) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 160);
+}
+
+// kuch fields array nahi hote (object/string aate hain) — sabko array banao
+function asArray(v) {
+  if (Array.isArray(v)) return v;
+  if (v == null) return [];
+  if (typeof v === 'object') return Object.values(v);
+  return [v];
 }
 
 async function fetchContent(req, res, goalIdParam) {
@@ -52,7 +61,7 @@ async function fetchContent(req, res, goalIdParam) {
           };
   });
 
-  // 3) UI ke liye chhota/tidy format
+  // 3) UI ke liye readable format (description pura, FAQs, features…)
   const ts = ((raw.testSeries || {}).data || {}).testSeries || [];
   const cl = ((raw.classes || {}).data || {}).classes || [];
   const gr = ((raw.groups || {}).data || {}).groups || [];
@@ -69,16 +78,44 @@ async function fetchContent(req, res, goalIdParam) {
   return {
     goalId,
     goalFrom: goalIdParam ? 'param' : md.currentGoal ? 'currentGoal' : 'activeGoalIds',
-    testSeries: ts.map((x) => ({
-      id: (x.details || {}).id || x._id,
-      name: (x.details || {}).name || x.title,
-      description: stripHtml((x.details || {}).description),
-    })),
-    classes: cl.map((x) => ({
-      id: x._id,
-      title: x.title,
-      exams: (x.specificExams || []).map((e) => e.name),
-    })),
+    testSeries: ts.map((x) => {
+      const det = x.details || {};
+      return {
+        id: det.id || x._id,
+        name: det.name || x.title,
+        slug: det.slug || '',
+        // asli URL pattern: https://testbook.com/{slug}/test-series (verify kiya ✓)
+        url: det.slug ? 'https://testbook.com/' + det.slug + '/test-series' : '',
+        description: String(det.description || ''), // POORA readable HTML
+        seoTitle: (det.seo || {}).metaTitle || '',
+        isFree: Boolean(det.isFree),
+        freeTestCount: det.freeTestCount,
+        paidTestCount: det.paidTestCount,
+        features: asArray(det.features).slice(0, 8).map((f) => ({
+          title: f.title,
+          subtitle: f.subtitle,
+        })),
+        faqs: asArray(det.faqs).slice(0, 10),
+        sections: asArray(det.sections).map((s) => (typeof s === 'object' && s ? s.name : s)).filter(Boolean),
+      };
+    }),
+    classes: cl.map((x) => {
+      const info = x.classInfo || {};
+      const rating = (x.summary && x.summary.rating) || {};
+      const modCount = (x.summary && x.summary.module && x.summary.module.count) || {};
+      return {
+        id: x._id,
+        title: x.title,
+        exams: (x.specificExams || []).map((e) => e.name),
+        rating: rating.value || rating.actual || 0,
+        lessonCount: modCount.Lesson || 0,
+        testCount: modCount.Test || 0,
+        pitchPoints: x.pitchPoints || '',
+        highlights: asArray(info.keyHighlights).slice(0, 8),
+        features: asArray(info.features).slice(0, 8),
+        syllabus: asArray(info.subjectWiseSyllabus).slice(0, 12),
+      };
+    }),
     groups: gr.map((x) => ({
       id: x._id,
       title: (x.properties || {}).title,
@@ -86,7 +123,8 @@ async function fetchContent(req, res, goalIdParam) {
     faculties: fa.map((x) => ({
       id: x._id,
       name: (x.properties || {}).name,
-      achievement: stripHtml((x.properties || {}).achievement),
+      achievement: String((x.properties || {}).achievement || ''), // pura HTML (modal me)
+      achievementShort: stripHtml((x.properties || {}).achievement),
     })),
     subscription: {
       title: sub.title || '',

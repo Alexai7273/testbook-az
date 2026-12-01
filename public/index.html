@@ -171,7 +171,32 @@
   .sk.w70 { width:70%; } .sk.w45 { width:45%; } .sk.w90 { width:90%; }
   @keyframes shimmer { 100% { transform:translateX(100%);} }
 
-  footer { margin-top:34px; text-align:center; color:var(--muted); font-size:.78rem; max-width:760px; margin-left:auto; margin-right:auto; }
+  /* ===== modal (content padhne ke liye) ===== */
+.modal{display:none;position:fixed;inset:0;background:rgba(4,8,20,.72);z-index:60;backdrop-filter:blur(3px);align-items:flex-start;justify-content:center;padding:5vh 16px}
+.modal.open{display:flex}
+.modal-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;width:min(760px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .2s ease}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:1.02rem;color:#eaf2ff}
+.modal-x{background:transparent;border:1px solid var(--line);color:var(--muted);width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:1rem}
+.modal-x:hover{color:#fff;border-color:#f87171}
+.modal-body{padding:18px 20px;overflow:auto;font-size:.9rem;line-height:1.65}
+.modal-body h5{margin:16px 0 8px;color:var(--acc);font-size:.92rem}
+.modal-body details{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px}
+.modal-body summary{cursor:pointer;font-weight:600;font-size:.87rem}
+.modal-body details div{margin-top:7px;color:var(--muted);font-size:.85rem}
+.m-desc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px;color:#dbe7ff;overflow-wrap:anywhere}
+.m-desc p{margin:8px 0}
+.m-desc ul,.m-desc ol{margin:8px 0 8px 20px}
+.m-desc img{max-width:100%;border-radius:8px}
+.m-line{padding:6px 0;border-bottom:1px dashed var(--line);font-size:.87rem}
+.m-line b{color:#cfe0ff}
+.m-sub{color:var(--muted);font-size:.84rem;margin:8px 0}
+.modal-foot{display:flex;gap:10px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--line)}
+.modal-foot a.btn{text-decoration:none;display:inline-block}
+.rd{opacity:.65;font-size:.78rem}
+.row.cr{cursor:pointer}
+.row.cr:hover{background:rgba(76,194,255,.06)}
+footer { margin-top:34px; text-align:center; color:var(--muted); font-size:.78rem; max-width:760px; margin-left:auto; margin-right:auto; }
   footer b { color:#b9c9ef; }
 
   .empty-state { text-align:center; padding:38px 18px; }
@@ -246,6 +271,13 @@
   </footer>
 </div>
 
+<div id="modal" class="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-card">
+    <div class="modal-head"><h3 id="mTitle">…</h3><button class="modal-x" onclick="closeModal()" aria-label="close">✕</button></div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-foot" id="mFoot"></div>
+  </div>
+</div>
 <div id="toasts"></div>
 
 <script>
@@ -463,18 +495,19 @@ function render(d){
 
   // ===== CONTENT (test-series, classes, groups, faculty, pass…) =====
   const ct=d.content||{};
+  window.__ct=ct;
   if(ct.goalId!==undefined){
     const cts=ct.testSeries||[], ccl=ct.classes||[], cgr=ct.groups||[], cfa=ct.faculties||[];
     const cnt=ct.notifications||{}, csub=ct.subscription||{}, cpass=ct.pass||{};
 
     h+='<div class="card item"><h4><span class="ico">📚</span> Test Series · '+cts.length+'</h4>'+
       (cts.length
-        ? cts.slice(0,5).map(t=>'<div class="row"><span class="k" style="flex:1;text-align:left">'+esc(t.name||'?')+'</span></div>').join('')
+        ? cts.slice(0,5).map((t,i)=>'<div class="row cr" onclick="openDetail(\'ts\','+i+')"><span class="k" style="flex:1;text-align:left">'+esc(t.name||'?')+' <span class="rd">📖</span></span></div>').join('')
         : '<div class="empty">Is goal par nahi mila</div>')+'</div>';
 
     h+='<div class="card item"><h4><span class="ico p">🎥</span> Live Classes · '+ccl.length+'</h4>'+
       (ccl.length
-        ? ccl.slice(0,5).map(t=>'<div class="row"><span class="k" style="flex:1;text-align:left">'+esc(t.title||'?')+'</span></div>').join('')
+        ? ccl.slice(0,5).map((t,i)=>'<div class="row cr" onclick="openDetail(\'cls\','+i+')"><span class="k" style="flex:1;text-align:left">'+esc(t.title||'?')+' <span class="rd">📖</span></span></div>').join('')
         : '<div class="empty">Is goal par nahi mila</div>')+'</div>';
 
     h+='<div class="card item"><h4><span class="ico g">📖</span> Study Groups · '+cgr.length+'</h4>'+
@@ -484,7 +517,7 @@ function render(d){
 
     h+='<div class="card item"><h4><span class="ico y">👨‍🏫</span> Faculties · '+cfa.length+'</h4>'+
       (cfa.length
-        ? cfa.slice(0,4).map(t=>row(t.name,(t.achievement||'').slice(0,55))).join('')
+        ? cfa.slice(0,4).map((t,i)=>'<div class="row cr" onclick="openDetail(\'fa\','+i+')"><span class="k" style="flex:1;text-align:left">'+esc(t.name||'?')+' <span class="rd">📖</span></span></div>').join('')
         : '<div class="empty">Nahi mila</div>')+'</div>';
 
     h+='<div class="card item"><h4><span class="ico">🔔</span> Notifications</h4>'+
@@ -512,6 +545,88 @@ function render(d){
 
   document.getElementById('grid').innerHTML=h;
 }
+
+/* ===== modal / readable content ===== */
+function sanitize(h){
+  return String(h||'')
+    .replace(/<script[\s\S]*?<\/script>/gi,'')
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi,'')
+    .replace(/\son\w+\s*=\s*"[^"]*"/gi,'')
+    .replace(/\son\w+\s*=\s*'[^']*'/gi,'')
+    .replace(/javascript:/gi,'');
+}
+function renderAny(v){
+  if(v==null||v==='') return '';
+  if(typeof v==='string') return v.indexOf('<')>-1? sanitize(v) : '<div class="m-line">'+esc(v)+'</div>';
+  if(Array.isArray(v)) return v.map(renderAny).join('');
+  if(typeof v==='object'){
+    var t=v.title||v.name||v.heading||v.subject||'';
+    var d=v.description||v.subTitle||v.subtitle||v.details||v.content||'';
+    if(t) return '<div class="m-line"><b>'+esc(String(t))+'</b>'+(d?'<span> — '+renderAny(d)+'</span>':'')+'</div>';
+    var out='';
+    Object.keys(v).forEach(function(k){
+      if(k==='iconUrl') return;
+      out+='<div class="m-line"><b>'+esc(k)+'</b>: '+renderAny(v[k])+'</div>';
+    });
+    return out;
+  }
+  return '<div class="m-line">'+esc(String(v))+'</div>';
+}
+function openDetail(kind,i){
+  var ct=window.__ct||{};
+  var title='', body='', link='';
+  if(kind==='ts'){
+    var t=(ct.testSeries||[])[i]; if(!t) return;
+    title=t.name||'Test Series'; link=t.url||'';
+    var meta=[];
+    meta.push(t.isFree?'FREE':'Paid');
+    if(t.freeTestCount!=null) meta.push(t.freeTestCount+' free tests');
+    if(t.paidTestCount!=null) meta.push(t.paidTestCount+' paid tests');
+    if((t.sections||[]).length) meta.push(t.sections.join(' · '));
+    body+='<div class="chips">'+meta.map(function(m){return '<span class="chip">'+esc(m)+'</span>';}).join('')+'</div>';
+    if(t.seoTitle) body+='<p class="m-sub">'+esc(t.seoTitle)+'</p>';
+    if(t.description) body+='<div class="m-desc">'+sanitize(t.description)+'</div>';
+    if((t.features||[]).length){
+      body+='<h5>⭐ Features</h5>'+t.features.map(function(f){
+        return '<div class="m-line"><b>'+esc(f.title||'')+'</b>'+(f.subtitle?' — '+esc(f.subtitle):'')+'</div>';
+      }).join('');
+    }
+    if((t.faqs||[]).length){
+      body+='<h5>❓ FAQs</h5>'+t.faqs.map(function(f){
+        return '<details><summary>'+esc(f.question||'')+'</summary><div>'+sanitize(f.answer||'')+'</div></details>';
+      }).join('');
+    }
+  } else if(kind==='cls'){
+    var c=(ct.classes||[])[i]; if(!c) return;
+    title=c.title||'Class';
+    var m2=[];
+    if(c.rating) m2.push('⭐ '+Number(c.rating).toFixed(1));
+    if(c.lessonCount) m2.push(c.lessonCount+' lessons');
+    if(c.testCount) m2.push(c.testCount+' tests');
+    (c.exams||[]).forEach(function(e){ m2.push(e); });
+    body+='<div class="chips">'+m2.map(function(m){return '<span class="chip">'+esc(m)+'</span>';}).join('')+'</div>';
+    if(c.pitchPoints) body+='<div class="m-desc">'+renderAny(c.pitchPoints)+'</div>';
+    if((c.highlights||[]).length) body+='<h5>✨ Key Highlights</h5>'+renderAny(c.highlights);
+    if((c.features||[]).length) body+='<h5>📌 Features</h5>'+renderAny(c.features);
+    if((c.syllabus||[]).length) body+='<h5>📚 Syllabus</h5>'+renderAny(c.syllabus);
+  } else if(kind==='fa'){
+    var f2=(ct.faculties||[])[i]; if(!f2) return;
+    title=f2.name||'Faculty';
+    body='<div class="m-desc">'+sanitize(f2.achievement||'')+'</div>';
+  } else return;
+  document.getElementById('mTitle').textContent=title;
+  document.getElementById('mBody').innerHTML=body;
+  var foot=document.getElementById('mFoot');
+  if(link){
+    foot.innerHTML='<a class="btn primary" target="_blank" rel="noopener" href="'+esc(link)+'">🔗 Testbook par kholo ↗</a>'+
+      '<button class="btn ghost" onclick="closeModal()">Band karo</button>';
+  } else {
+    foot.innerHTML='<button class="btn ghost" onclick="closeModal()">Band karo</button>';
+  }
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeModal(); });
 
 /* ================= init ================= */
 (function init(){
