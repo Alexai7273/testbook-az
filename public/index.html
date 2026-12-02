@@ -175,6 +175,20 @@
   .overlay { display:none; position:fixed; inset:0; background:rgba(10,14,28,.5); z-index:35; }
   .overlay.show { display:block; }
 
+  /* ---------- export dropdown ---------- */
+  .dropdown { position:relative; }
+  .dropdown-menu {
+    display:none; position:absolute; top:calc(100% + 8px); right:0; background:#fff; border:1px solid var(--line);
+    border-radius:12px; box-shadow:var(--shadow-lg); padding:6px; min-width:190px; z-index:50;
+  }
+  .dropdown-menu.show { display:block; animation:fade .15s ease; }
+  .dropdown-menu button {
+    display:flex; align-items:center; gap:9px; width:100%; text-align:left; background:transparent; border:none;
+    padding:9px 10px; border-radius:8px; font-size:.84rem; font-weight:600; color:var(--text); cursor:pointer;
+  }
+  .dropdown-menu button:hover { background:var(--panel2); }
+  .dropdown-menu .dd-sub { font-size:.72rem; color:var(--muted); font-weight:500; padding:4px 10px 2px; }
+
   .content { padding:24px; max-width:1180px; width:100%; margin:0 auto; }
   .tabpanel { display:none; animation:fade .18s ease; }
   .tabpanel.active { display:block; }
@@ -237,6 +251,21 @@
     .hamburger { display:inline-grid; place-items:center; }
     .topbar { padding:12px 16px; }
     .content { padding:16px; }
+  }
+
+  /* ---------- print / PDF export ---------- */
+  #printArea { display:none; }
+  #printArea .p-h1 { font-size:1.4rem; font-weight:800; margin-bottom:2px; }
+  #printArea .p-sub { color:#555; font-size:.85rem; margin-bottom:18px; }
+  #printArea h3 { font-size:1rem; margin:18px 0 8px; padding-bottom:4px; border-bottom:2px solid #2f6fed; color:#2f6fed; }
+  #printArea table { width:100%; border-collapse:collapse; margin-bottom:6px; }
+  #printArea td { padding:5px 8px; border-bottom:1px solid #ddd; font-size:.83rem; vertical-align:top; }
+  #printArea td:first-child { color:#555; width:38%; font-weight:600; }
+  #printArea ul { margin:4px 0 4px 18px; font-size:.83rem; }
+  #printArea .p-foot { margin-top:22px; font-size:.72rem; color:#888; border-top:1px solid #ddd; padding-top:10px; }
+  @media print {
+    body > *:not(#printArea) { display:none !important; }
+    #printArea { display:block !important; padding:20px; }
   }
 </style>
 </head>
@@ -329,6 +358,14 @@
         <button class="hamburger" onclick="openSidebar()">☰</button>
         <div class="ttl" id="pageTitle">Home<span class="sub" id="pageSub">Aapke account ka overview</span></div>
         <span class="pill ok" id="navPill"><span class="dot"></span><span id="navPillText">—</span></span>
+        <div class="dropdown" id="exportDropdown">
+          <button class="btn ghost sm" onclick="toggleExportMenu(event)">⬇️ Export</button>
+          <div class="dropdown-menu" id="exportMenu">
+            <div class="dd-sub">Current tab ya poora data</div>
+            <button onclick="exportCSV(); closeExportMenu();">📄 CSV — poora data</button>
+            <button onclick="exportPDF(); closeExportMenu();">🖨️ PDF — report (print)</button>
+          </div>
+        </div>
         <button class="btn ghost sm" id="refreshBtn" onclick="loadAll()">🔁 Refresh</button>
       </header>
 
@@ -376,6 +413,7 @@
   </div>
 </div>
 <div id="toasts"></div>
+<div id="printArea"></div>
 
 <script>
 /* ================= safe storage (sandbox/preview ke liye) ================= */
@@ -608,6 +646,9 @@ function render(d){
   const cts=ct.testSeries||[], ccl=ct.classes||[], cgr=ct.groups||[], cfa=ct.faculties||[];
   const cnt=ct.notifications||{}, csub=ct.subscription||{}, cpass=ct.pass||{};
 
+  /* ---- global snapshot for export (CSV/PDF) ---- */
+  window.__flat={p,loc,targets,rt,rq,dz,cl,ps,ct,cts,ccl,cgr,cfa,cnt,csub,cpass,fetchedAt:d.fetchedAt};
+
   /* ---- sidebar user + counts ---- */
   document.getElementById('sideAvatar').textContent=initials(p.name);
   document.getElementById('sideName').textContent=p.name||'User';
@@ -735,6 +776,141 @@ function render(d){
     (Object.keys(ct.errors||{}).length? row('partial errors', Object.keys(ct.errors).join(', ')):'')+'</div>';
   sub+='</div>';
   document.getElementById('tab-subscription').innerHTML=sub;
+}
+
+/* ================= export: CSV + PDF ================= */
+function toggleExportMenu(e){
+  e.stopPropagation();
+  document.getElementById('exportMenu').classList.toggle('show');
+}
+function closeExportMenu(){ document.getElementById('exportMenu').classList.remove('show'); }
+document.addEventListener('click',function(e){
+  const dd=document.getElementById('exportDropdown');
+  if(dd && !dd.contains(e.target)) closeExportMenu();
+});
+
+function csvCell(v){
+  const s=String(v==null?'':v).replace(/\r?\n/g,' ');
+  return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+function csvRow(arr){ return arr.map(csvCell).join(',')+'\r\n'; }
+function downloadBlob(content,filename,mime){
+  const blob=new Blob([content],{type:mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+function exportCSV(){
+  const f=window.__flat;
+  if(!f){ toast('Pehle dashboard load karein','err'); return; }
+  const {p,loc,targets,rt,rq,dz,cl,ps,cts,ccl,cgr,cfa,cnt,cpass}=f;
+  let csv='\uFEFF'; // BOM for Excel UTF-8
+  csv+='Testbook A->Z Export,'+new Date().toLocaleString('en-IN')+'\r\n\r\n';
+
+  csv+='PROFILE\r\n'+csvRow(['Field','Value']);
+  [['Name',p.name],['Email',p.email],['Username',p.username],['Mobile',p.mobile],
+   ['DOB',p.dob?p.dob.slice(0,10):''],['Course',p.currentCourse&&p.currentCourse.name],
+   ['Location',[loc.districtName,loc.stateName].filter(Boolean).join(', ')],['Pincode',loc.pincode]
+  ].forEach(([k,v])=>csv+=csvRow([k,v]));
+  csv+='\r\n';
+
+  csv+='TARGETS ('+targets.length+')\r\n'+csvRow(['Title']);
+  targets.forEach(t=>csv+=csvRow([t.title]));
+  csv+='\r\n';
+
+  csv+='REGISTERED TESTS ('+rt.length+')\r\n'+csvRow(['Title']);
+  rt.forEach(t=>csv+=csvRow([t.title||t.name||'Test']));
+  csv+='\r\n';
+
+  csv+='REGISTERED QUIZZES ('+rq.length+')\r\n'+csvRow(['Title']);
+  rq.forEach(t=>csv+=csvRow([t.title||t.name||'Quiz']));
+  csv+='\r\n';
+
+  csv+='DOUBTS ('+dz.length+')\r\n'+csvRow(['Title','Status/Date']);
+  dz.forEach(x=>csv+=csvRow([x.title||x.question||x.subject||'Doubt', x.status||(x.createdAt?String(x.createdAt).slice(0,10):'')]));
+  csv+='\r\n';
+
+  csv+='CLASS SCHEDULE ('+cl.length+')\r\n'+csvRow(['Title','Date/Time']);
+  cl.forEach(c=>csv+=csvRow([c.title||c.name||'Class', c.date||c.time||'']));
+  csv+='\r\n';
+
+  csv+='TEST SERIES ('+cts.length+')\r\n'+csvRow(['Name','Type','Free Tests','Paid Tests']);
+  cts.forEach(t=>csv+=csvRow([t.name,t.isFree?'FREE':'PAID',t.freeTestCount,t.paidTestCount]));
+  csv+='\r\n';
+
+  csv+='LIVE CLASSES ('+ccl.length+')\r\n'+csvRow(['Title','Lessons','Tests','Rating']);
+  ccl.forEach(c=>csv+=csvRow([c.title,c.lessonCount,c.testCount,c.rating]));
+  csv+='\r\n';
+
+  csv+='STUDY GROUPS ('+cgr.length+')\r\n'+csvRow(['Title']);
+  cgr.forEach(g=>csv+=csvRow([g.title]));
+  csv+='\r\n';
+
+  csv+='FACULTY ('+cfa.length+')\r\n'+csvRow(['Name']);
+  cfa.forEach(fa=>csv+=csvRow([fa.name]));
+  csv+='\r\n';
+
+  csv+='SUBSCRIPTION & PASS\r\n'+csvRow(['Field','Value']);
+  [['Course',ps.course&&ps.course.name],['Title',ps.title],['Type',ps.type],
+   ['Pass Pro expiry',cpass.passProExpiry?String(cpass.passProExpiry).slice(0,10):''],
+   ['Pass One expiry',cpass.passOneExpiry?String(cpass.passOneExpiry).slice(0,10):''],
+   ['Goals enrolled',cpass.goalEnrolled],
+   ['Notifications unread',cnt.unread],['Notifications total',cnt.total]
+  ].forEach(([k,v])=>csv+=csvRow([k,v]));
+
+  const fname='testbook-data-'+new Date().toISOString().slice(0,10)+'.csv';
+  downloadBlob(csv,fname,'text/csv;charset=utf-8;');
+  toast('CSV download ho gaya ✓','ok');
+}
+
+function pdfSection(title,rowsHtml){
+  return '<h3>'+esc(title)+'</h3><table>'+rowsHtml+'</table>';
+}
+function pdfRow(k,v){ return '<tr><td>'+esc(k)+'</td><td>'+esc(v==null||v===''?'—':v)+'</td></tr>'; }
+function exportPDF(){
+  const f=window.__flat;
+  if(!f){ toast('Pehle dashboard load karein','err'); return; }
+  const {p,loc,targets,rt,rq,dz,cl,ps,cts,ccl,cgr,cfa,cnt,cpass}=f;
+  let h='';
+  h+='<div class="p-h1">📘 Testbook A→Z — Account Report</div>';
+  h+='<div class="p-sub">'+esc(p.name||'')+' · '+esc(p.email||'')+' · Generated '+esc(new Date().toLocaleString('en-IN'))+'</div>';
+
+  h+=pdfSection('Profile',
+    pdfRow('Name',p.name)+pdfRow('Email',p.email)+pdfRow('Username',p.username)+pdfRow('Mobile',p.mobile)+
+    pdfRow('Course',p.currentCourse&&p.currentCourse.name)+
+    pdfRow('Location',[loc.districtName,loc.stateName].filter(Boolean).join(', ')));
+
+  h+='<h3>Targets ('+targets.length+')</h3><ul>'+(targets.length?targets.map(t=>'<li>'+esc(t.title||'?')+'</li>').join(''):'<li>—</li>')+'</ul>';
+
+  h+='<h3>Tests &amp; Quizzes</h3><table>'+
+    pdfRow('Registered Tests',rt.length)+pdfRow('Registered Quizzes',rq.length)+
+    pdfRow('Doubts asked',dz.length)+'</table>';
+
+  h+='<h3>Class Schedule ('+cl.length+')</h3><ul>'+(cl.length?cl.map(c=>'<li>'+esc(c.title||c.name||'Class')+(c.date||c.time?' — '+esc(c.date||c.time):'')+'</li>').join(''):'<li>—</li>')+'</ul>';
+
+  h+='<h3>Test Series ('+cts.length+')</h3><ul>'+(cts.length?cts.map(t=>'<li>'+esc(t.name||'?')+' — '+(t.isFree?'FREE':'PAID')+'</li>').join(''):'<li>—</li>')+'</ul>';
+
+  h+='<h3>Live Classes ('+ccl.length+')</h3><ul>'+(ccl.length?ccl.map(c=>'<li>'+esc(c.title||'?')+'</li>').join(''):'<li>—</li>')+'</ul>';
+
+  h+='<h3>Study Groups &amp; Faculty</h3><ul>'+
+    (cgr.length?cgr.map(g=>'<li>Group: '+esc(g.title||'?')+'</li>').join(''):'')+
+    (cfa.length?cfa.map(fa=>'<li>Faculty: '+esc(fa.name||'?')+'</li>').join(''):'')+
+    (!cgr.length&&!cfa.length?'<li>—</li>':'')+'</ul>';
+
+  h+=pdfSection('Subscription & Pass',
+    pdfRow('Course',ps.course&&ps.course.name)+pdfRow('Title',ps.title)+pdfRow('Type',ps.type)+
+    pdfRow('Pass Pro expiry',cpass.passProExpiry?String(cpass.passProExpiry).slice(0,10):'')+
+    pdfRow('Pass One expiry',cpass.passOneExpiry?String(cpass.passOneExpiry).slice(0,10):'')+
+    pdfRow('Notifications',(cnt.unread||0)+' unread / '+(cnt.total||0)+' total'));
+
+  h+='<div class="p-foot">Generated by Testbook A→Z Dashboard — personal data export, apne account ke liye.</div>';
+
+  document.getElementById('printArea').innerHTML=h;
+  toast('Print dialog khul raha hai — "Save as PDF" choose karein','ok');
+  setTimeout(()=>window.print(),200);
 }
 
 function statCard(ico,label,val,sub,icoCls){
