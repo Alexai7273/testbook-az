@@ -34,13 +34,13 @@ async function fetchContent(req, res, goalIdParam) {
   const jobs = {};
   if (goalId) {
     jobs.testSeries = tbGet(
-      'v2/test-series?goalIds=' + g + '&skip=0&limit=8&notEnrolled=false', req, res);
+      'v2/test-series?goalIds=' + g + '&skip=0&limit=24&notEnrolled=false', req, res);
     jobs.classes = tbGet(
-      'v2.1/classes?goalIds=' + g + '&skip=0&limit=8', req, res);
+      'v2.1/classes?goalIds=' + g + '&skip=0&limit=24', req, res);
     jobs.groups = tbGet(
       'v2/study-tab/groups?goalIds=' + g, req, res);
     jobs.faculties = tbGet(
-      'v1/goals/' + g + '/faculty?goalId=' + g + '&skip=0&limit=6&type=allFaculty', req, res);
+      'v1/goals/' + g + '/faculty?goalId=' + g + '&skip=0&limit=16&type=allFaculty', req, res);
     jobs.subscription = tbGet(
       'v1/products/goal-subscription?gid=' + g, req, res);
   }
@@ -91,11 +91,11 @@ async function fetchContent(req, res, goalIdParam) {
         isFree: Boolean(det.isFree),
         freeTestCount: det.freeTestCount,
         paidTestCount: det.paidTestCount,
-        features: asArray(det.features).slice(0, 8).map((f) => ({
+        features: asArray(det.features).slice(0, 12).map((f) => ({
           title: f.title,
           subtitle: f.subtitle,
         })),
-        faqs: asArray(det.faqs).slice(0, 10),
+        faqs: asArray(det.faqs).slice(0, 16),
         sections: asArray(det.sections).map((s) => ({
           name: typeof s === 'object' && s ? s.name : s,
           subsections: asArray(s && s.subsections)
