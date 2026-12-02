@@ -85,7 +85,10 @@ async function fetchContent(req, res, goalIdParam) {
         name: det.name || x.title,
         slug: det.slug || '',
         // asli URL pattern: https://testbook.com/{slug}/test-series (verify kiya ✓)
-        url: det.slug ? 'https://testbook.com/' + det.slug + '/test-series' : '',
+        // slug na mile toh bhi Testbook search par bhej do — kabhi bhi "dead end" na aaye
+        url: det.slug
+          ? 'https://testbook.com/' + det.slug + '/test-series'
+          : 'https://testbook.com/search?q=' + encodeURIComponent(det.name || x.title || ''),
         description: String(det.description || ''), // POORA readable HTML
         seoTitle: (det.seo || {}).metaTitle || '',
         isFree: Boolean(det.isFree),
@@ -108,9 +111,15 @@ async function fetchContent(req, res, goalIdParam) {
       const info = x.classInfo || {};
       const rating = (x.summary && x.summary.rating) || {};
       const modCount = (x.summary && x.summary.module && x.summary.module.count) || {};
+      const slug = x.slug || info.slug || '';
       return {
         id: x._id,
         title: x.title,
+        slug,
+        // slug mile toh exact course page, warna Testbook search (hamesha ek valid raasta rahe)
+        url: slug
+          ? 'https://testbook.com/' + slug
+          : 'https://testbook.com/search?q=' + encodeURIComponent(x.title || ''),
         exams: (x.specificExams || []).map((e) => e.name),
         rating: rating.value || rating.actual || 0,
         lessonCount: modCount.Lesson || 0,

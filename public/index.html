@@ -988,7 +988,7 @@ function openDetail(kind,i){
     }
   } else if(kind==='cls'){
     var c=(ct.classes||[])[i]; if(!c) return;
-    title=c.title||'Class';
+    title=c.title||'Class'; link=c.url||'';
     var m2=[];
     if(c.rating) m2.push('⭐ '+Number(c.rating).toFixed(1));
     if(c.lessonCount) m2.push(c.lessonCount+' lessons');
@@ -1004,12 +1004,16 @@ function openDetail(kind,i){
     title=f2.name||'Faculty';
     body='<div class="m-desc">'+sanitize(f2.achievement||'')+'</div>';
   } else return;
+  if((kind==='ts'||kind==='cls') && link){
+    body='<div class="m-desc" style="background:var(--primary-l);border-color:#d3e1ff;color:var(--primary-d);font-size:.85rem">'+
+      '📌 Yeh sirf details/preview hai — actual '+(kind==='ts'?'test attempt':'class dekhne')+' ke liye neeche diya button dabayein, jo aapko Testbook ki official website par le jaayega (apne login/subscription ke saath).</div>'+body;
+  }
   document.getElementById('mTitle').textContent=title;
   document.getElementById('mBody').innerHTML=body;
   var foot=document.getElementById('mFoot');
   if(link){
-    foot.innerHTML='<button class="btn primary" onclick="closeModal()">Band karo</button>'+
-      '<a class="btn ghost" target="_blank" rel="noopener" href="'+esc(link)+'">Bahar Testbook ↗ (optional)</a>';
+    foot.innerHTML='<a class="btn primary" target="_blank" rel="noopener" href="'+esc(link)+'">🚀 '+(kind==='ts'?'Test Attempt karein':'Class Dekhein')+' — Testbook ↗</a>'+
+      '<button class="btn ghost" onclick="closeModal()">Band karo</button>';
   } else {
     foot.innerHTML='<button class="btn primary" onclick="closeModal()">Band karo</button>';
   }
